@@ -124,6 +124,11 @@ def load_bib_entries(path: Path = DEFAULT_BIB_PATH) -> list[BibEntry]:
         # @article(key, ...). Requiring "{" silently dropped such entries.
         if i >= len(text) or text[i] not in "{(":
             continue
+        if entry_type and not entry_type[0].isalpha():
+            # Same identifier rule for the entry type: `@123{key, ...}`
+            # is not an entry BibTeX accepts, not a new entry type.
+            raise ValueError(
+                f"BibTeX entry type must start with a letter: {entry_type}")
         closer = "}" if text[i] == "{" else ")"
         i += 1
         if entry_type in {"comment", "preamble", "string"}:
@@ -277,6 +282,12 @@ def parse_bib_fields(body: str, macros: dict[str, str] | None = None) -> dict[st
         name = body[name_start:i].strip().lower()
         if not name:
             break
+        if not name[0].isalpha():
+            # A BibTeX field name is an identifier and must start with a
+            # letter; cataloguing `123 = {x}` exports a field no BibTeX
+            # reader accepts, silently alongside the real fields.
+            raise ValueError(
+                f"BibTeX field name must start with a letter: {name}")
 
         while i < len(body) and body[i].isspace():
             i += 1
